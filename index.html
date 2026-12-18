@@ -282,7 +282,7 @@ function add(itemId,btn){
   writeEntry(S.date,e);
   lastAdd={id:S.date,eid:e.id};
   btn.classList.remove("flash");void btn.offsetWidth;btn.classList.add("flash");clearTimeout(btn._ft);btn._ft=setTimeout(()=>{btn.classList.remove("flash");btn.blur()},500);
-  toast("✓ 已記錄\n"+S.doc+"　"+ITEM[itemId].ab,true);try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}
+  toast("✓ 已記錄\n"+S.doc+"　"+ITEM[itemId].ab,false);try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}
 }
 function removeEntry(id,eid){delEntry(id,eid)}
 function toast(t,undo){$("toastT").textContent=t;$("undo").style.display=undo?"":"none";$("toast").classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>$("toast").classList.remove("on"),3500)}
