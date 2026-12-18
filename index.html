@@ -210,8 +210,8 @@ h2{color:var(--ink)}h2 small{color:var(--mute)}
 .grp h3{color:var(--acc);font-weight:700}
 .btns button{border:0;border-radius:14px;background:var(--soft);color:var(--ink);min-height:62px}
 .btns button small{color:var(--acc);font-weight:600}
-.btns button:active,.btns button.flash{background:var(--grad)!important;color:#fff}
-@keyframes fl{from{background:#8b3ff0;color:#fff}to{background:var(--soft)}}
+.btns button:active{background:var(--soft)}
+@keyframes fl{from{background:var(--acc);color:#fff}to{background:var(--soft);color:var(--ink)}}
 .btns button b{background:#ff5c8a;color:#fff;box-shadow:0 2px 6px rgba(255,92,138,.4)}
 .row button{border:0;border-radius:10px;background:var(--grad);color:#fff}
 .today{border:0;border-radius:16px;background:var(--card);box-shadow:0 2px 10px rgba(60,40,140,.07);border-left:5px solid var(--acc)}
@@ -281,7 +281,7 @@ function add(itemId,btn){
   const e={id:now.getTime().toString(36)+Math.random().toString(36).slice(2,5),t:pad(now.getHours())+":"+pad(now.getMinutes()),item:itemId,doc:S.doc,campus:""};
   writeEntry(S.date,e);
   lastAdd={id:S.date,eid:e.id};
-  btn.classList.remove("flash");void btn.offsetWidth;btn.classList.add("flash");
+  btn.classList.remove("flash");void btn.offsetWidth;btn.classList.add("flash");clearTimeout(btn._ft);btn._ft=setTimeout(()=>{btn.classList.remove("flash");btn.blur()},500);
   toast("已記錄："+S.doc+" "+ITEM[itemId].ab,true);
 }
 function removeEntry(id,eid){delEntry(id,eid)}
