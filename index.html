@@ -146,7 +146,7 @@ details.more{margin-top:8px}details.more summary{cursor:pointer;color:var(--mute
 .acts button.sec{background:var(--bg);color:var(--ink)}
 .note{font-size:13px;color:var(--mute)}
 </style>
-<div class="kp"><div><em>總筆數</em><b id="kN">0</b></div><div><em>第 3 項點數</em><b id="k3">0</b></div><div><em>第 4、6 項＋自訂</em><b id="k46">0</b></div></div>
+<div class="kp"><div><em>總筆數</em><b id="kN">0</b></div><div><em>第 3 項點數</em><b id="k3">0</b></div><div><em>第 4、6 項</em><b id="k46">0</b></div></div>
 <div class="acts"><button id="copy">複製整月</button><button id="csv" class="sec">下載 Excel (CSV)</button></div>
 
 <style>.fileb{display:flex;align-items:center;justify-content:center;min-height:48px;border:2px solid var(--line);font-weight:700;cursor:pointer}</style>
@@ -293,7 +293,7 @@ function dayLine(date,entries){
   entries.forEach(e=>{if(!m[e.doc]){m[e.doc]={};docs.push(e.doc)}m[e.doc][e.item]=(m[e.doc][e.item]||0)+1});
   return md(date)+docs.map(d=>d+ORDER.filter(i=>m[d][i]).map(i=>ITEM[i].ab+"*"+m[d][i]).join("")).join(",");
 }
-function pts(entries){const r={3:0,4:0,6:0,x:0};entries.forEach(e=>{const it=ITEM[e.item];if(it)r[it.k||"x"]+=0.5});return r}
+function pts(entries){const r={3:0,4:0,6:0,x:0};entries.forEach(e=>{const it=ITEM[e.item];if(it)r[it.k||3]+=0.5});return r}
 const f1=n=>(Math.round(n*10)/10).toString();
 
 /* 今天的醫師：從自己的名單挑，最多 5 位，跟著日期走 */
@@ -351,7 +351,7 @@ function renderSum(){
   monthDays=[...days.values()].filter(d=>d.month===S.mon&&d.entries?.length).sort((a,b)=>a.date<b.date?-1:1);
   const all=monthDays.flatMap(d=>d.entries);
   const p=pts(all);
-  $("kN").textContent=all.length;$("k3").textContent=f1(p[3]);$("k46").textContent=f1(p[4]+p[6]+p.x);
+  $("kN").textContent=all.length;$("k3").textContent=f1(p[3]);$("k46").textContent=f1(p[4]+p[6]);
   $("lines").innerHTML=monthDays.map(d=>`<p>${esc(dayLine(d.date,d.entries))}</p>`).join("")||'<p class="empty">這個月還沒有紀錄</p>';
   $("detSum").textContent=monthDays.length?monthDays.length+" 天":"";
   const ic={};all.forEach(e=>ic[e.item]=(ic[e.item]||0)+1);const mx=Math.max(1,...Object.values(ic));
@@ -395,7 +395,7 @@ $("colorPick").addEventListener("change",()=>saveSettings());
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>applyTheme(S.theme));
 applyTheme(S.theme);
 let CUST=ls.get("customItems",[]);
-$("groups").insertAdjacentHTML("beforeend",`<div class="grp"><h3>其他（自由輸入，每筆 0.5 點）</h3><div class="btns" id="custBtns"></div>
+$("groups").insertAdjacentHTML("beforeend",`<div class="grp"><h3>其他（自由輸入，算入第 3 項，每筆 0.5 點）</h3><div class="btns" id="custBtns"></div>
 <div class="row" style="margin-top:8px"><input id="custIn" placeholder="輸入技術名稱，例如 CVC" maxlength="20"><button id="custAdd">記錄</button></div>
 <details class="more" id="custMgr" hidden><summary>管理自訂項目</summary><div class="docs" id="custDel" style="margin-top:6px"></div></details></div>`);
 function renderCust(){
