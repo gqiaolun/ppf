@@ -56,7 +56,7 @@ h1 small{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:3px
 .acct{margin-top:18px;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.acct b{overflow-wrap:anywhere}#out{background:var(--card,#fff);border:1.5px solid var(--con);border-radius:10px;color:var(--ink);min-height:40px;padding:4px 14px}
 </style>
 <header><div class="in"><h1>PPF 個人記錄</h1>
-<nav role="tablist"><button id="tabRec" role="tab" aria-selected="true">記錄</button><button id="tabSum" role="tab" aria-selected="false">月統計</button></nav></div></header>
+<nav role="tablist"><button id="tabRec" role="tab" aria-selected="true">記錄</button><button id="tabSum" role="tab" aria-selected="false">月統計</button><button id="tabSet" role="tab" aria-selected="false">設定</button></nav></div></header>
 <section id="login" hidden><div class="box">
 <h2 id="lTitle">登入</h2><p id="lSub">用你的信箱登入，紀錄會存在雲端，只有你看得到。</p>
 <form id="lForm" novalidate>
@@ -85,14 +85,20 @@ details.more{margin-top:8px}details.more summary{cursor:pointer;color:var(--mute
 .row button{min-height:44px;padding:6px 14px;border:2px solid var(--line);background:var(--con);font-weight:700}
 .empty{color:var(--mute);font-size:14px;padding:6px 0}
 </style>
-<style>.seg{display:flex;margin-top:10px}.seg button{flex:1;min-height:44px;border:2px solid var(--line);background:var(--bg);font-weight:700}.seg button+button{border-left:0}.seg button[aria-pressed=true]{background:var(--line);color:var(--bg)}</style>
-<div class="seg" id="campus" role="group" aria-label="院區"><button data-c="全部">兩院區</button><button data-c="向上">向上</button><button data-c="大甲">大甲</button></div>
-<h2>1. 選醫師 <small id="docHint"></small></h2>
+<style>
+.pick{margin-top:8px;min-height:44px;padding:6px 14px;border:2px dashed var(--line);background:transparent;color:var(--acc);font-weight:700;width:100%;border-radius:12px}
+.panel{margin-top:10px;padding:12px;border:2px solid var(--line);background:var(--card,var(--bg));border-radius:16px}
+.panel .go2{margin-top:12px;width:100%;min-height:48px;border:0;border-radius:12px;background:var(--grad,var(--acc));color:#fff;font-weight:700}
+</style>
+<h2>1. 今天的醫師 <small id="docHint"></small></h2>
 <div class="docs" id="docsOn"></div>
-<details class="more"><summary>其他醫師 / 手動輸入</summary>
-<div class="docs" id="docsOff" style="margin-top:6px"></div>
-<div class="row" style="margin-top:8px"><input id="docCustom" placeholder="輸入醫師姓名"><button id="docAdd">使用</button></div>
-</details>
+<button id="pickDocs" class="pick">設定今天的醫師</button>
+<div id="picker" class="panel" hidden>
+<p class="note" style="margin-top:0">從你的醫師名單勾選今天一起上班的醫師，最多 5 位。換天要重新設定。</p>
+<div class="docs" id="pickList"></div>
+<div class="row" style="margin-top:10px"><input id="docNew" placeholder="名單沒有？輸入姓名加入"><button id="docNewAdd">加入</button></div>
+<button id="pickDone" class="go2">完成</button>
+</div>
 
 <style>
 .grp{margin-top:14px}
@@ -153,11 +159,28 @@ details.more{margin-top:8px}details.more summary{cursor:pointer;color:var(--mute
 <style>table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--con);vertical-align:top;font-size:15px}th{border-bottom:3px solid var(--line);font-size:13px}td.n,th.n{text-align:right;font-weight:700;white-space:nowrap}td:nth-child(2){word-break:break-word}</style>
 <table><thead><tr><th>醫師</th><th>日期</th><th class="n">總量</th></tr></thead><tbody id="byDoc"></tbody></table>
 <p class="note">點數以每筆 0.5 點計。第 3 項規定每位病人上限 1.5 點，這裡沒有記錄病人，所以未套上限，同一病人做超過 3 項時請自行扣除。跨院區與假日班請依班表另計。</p>
-<div id="dutyAdmin" hidden><h2>更新醫師班表 <small>只有管理者看得到</small></h2>
-<p class="note">選擇醫院的排班 Excel（向上、大甲各一個檔，可一次選兩個）。每個「115.月」工作表都會讀進來，覆蓋同月份同院區的舊班表；專科護理師不會被讀入。</p>
-<div class="acts"><label class="sec fileb">選擇班表 Excel<input id="dutyFile" type="file" accept=".xlsx,.xls" multiple hidden></label></div>
-<p class="note" id="dutyMsg"></p></div>
-<p class="acct">帳號：<b id="who"></b> <button id="out" hidden>登出</button></p>
+</section>
+
+<section id="vSet" hidden>
+<style>
+.dl{display:flex;flex-direction:column;gap:6px}
+.dl div{display:flex;align-items:center;gap:8px;background:var(--card,var(--bg));border:1px solid var(--con);padding:6px 10px;border-radius:12px}
+.dl div span{flex:1;font-weight:700;font-size:16px}
+.dl div button{min-height:40px;min-width:52px;border:1px solid var(--con);border-radius:8px;background:transparent;color:var(--mute)}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw button{width:48px;height:48px;border-radius:50%;border:3px solid transparent;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.sw button[aria-pressed=true]{border-color:var(--ink)}
+.cp{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px}
+.cp input{width:56px;height:40px;border:0;padding:0;background:none}
+</style>
+<h2>我的醫師名單 <small>主頁面從這裡挑今天的醫師</small></h2>
+<div class="dl" id="docList"></div>
+<div class="row" style="margin-top:10px"><input id="docAdd2" placeholder="輸入醫師姓名"><button id="docAddBtn">加入</button></div>
+<h2>面板顏色</h2>
+<div class="sw" id="sw"></div>
+<label class="cp">自訂顏色 <input type="color" id="colorPick" aria-label="自訂顏色"></label>
+<h2>帳號</h2>
+<p class="acct" style="margin-top:0">帳號：<b id="who"></b> <button id="out" hidden>登出</button></p>
 <p class="note">紀錄存在雲端，用同一個信箱登入，換手機或用電腦都看得到。只有你自己看得到你的紀錄。</p>
 </section>
 <div id="toast" role="status"><span id="toastT"></span><button id="undo">復原</button></div>
@@ -170,8 +193,8 @@ header{background:var(--grad);color:#fff;padding:12px 16px;box-shadow:0 6px 18px
 header h1{color:#fff;font-size:18px;display:flex;align-items:center;gap:10px}
 header h1::before{content:"";width:30px;height:30px;border-radius:9px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236d3ae6' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center/18px no-repeat;flex:none}
 nav{background:rgba(255,255,255,.18);border-radius:12px;padding:3px}
-nav button{border:0;color:#fff;border-radius:9px;min-height:38px;padding:6px 14px}
-nav button[aria-selected=true]{background:#fff;color:#5b2be0}
+nav button{border:0;color:#fff;border-radius:9px;min-height:38px;padding:6px 10px}
+nav button[aria-selected=true]{background:#fff;color:var(--acc)}
 main{padding-top:14px}
 .day{background:var(--card);border-radius:16px;box-shadow:0 2px 10px rgba(60,40,140,.07);padding:12px 14px}
 .day b{color:var(--acc)}
@@ -210,7 +233,6 @@ td,th{padding-left:12px!important;padding-right:12px!important}
 details.more summary{color:var(--acc)}
 </style>
 <script>
-const DUTY={};
 {
 const GROUPS=[
  {k:3,t:"第 3 項 Procedure 等",items:[["sut","一般縫合","縫"],["cast","石膏","石"],["ng","NG","NG"],["foley","Foley","Foley"],["tap","Tapping","tapping"],["pocus","POCUS","E"],["ct","打 Contrast","顯"],["ohca","OHCA","OHCA"],["trauma","啟動 Trauma","trauma"],["ppci","啟動 PPCI","PCI"],["fecal","糞嵌塞清除","糞"]]},
@@ -227,14 +249,13 @@ const ls={get(k,d){try{const v=localStorage.getItem("myppf:"+k);return v==null?d
 function autoDate(){const n=new Date();if(n.getHours()<8){n.setDate(n.getDate()-1);return [ymd(n),"清晨 8 點前，算在昨天（大夜班）"]}return [ymd(n),"自動以今天記錄"]}
 
 const S={doc:ls.get("doc",""),date:autoDate()[0],manual:false,tab:"rec",mon:"",custom:ls.get("custom",[])};
-S.mon=S.date.slice(0,7);S.campus=ls.get("campus","全部");
+S.mon=S.date.slice(0,7);S.today=ls.get("today",{date:"",docs:[]});S.theme=ls.get("theme","#6d3ae6");
 const days=new Map();let db=null,col=null,subs={};
 
 function status(t,warn){const p=$("st");p.textContent=t;p.style.color=warn?"#c0392b":"";p.hidden=!t}
 /* ---------- Firebase ---------- */
 let fb=null,uid=null,unsub={},pendingIds=new Set();
 function subscribe(month){
-  loadDuty(month);
   if(!fb||!uid||unsub[month])return;
   const {collection,query,where,onSnapshot}=fb;
   const q=query(collection(fb.db,"users",uid,"entries"),where("month","==",month));
@@ -252,12 +273,12 @@ function writeEntry(date,e){const {doc,setDoc}=fb;days.set(date,{...(days.get(da
 function delEntry(date,eid){const {doc,deleteDoc}=fb;const d=days.get(date);if(d){d.entries=d.entries.filter(x=>x.id!==eid);render()}
   deleteDoc(doc(fb.db,"users",uid,"entries",eid)).catch(err=>status("刪除失敗（"+err.code+"）",true))}
 let settingsTimer=0;
-function saveSettings(){if(!fb||!uid)return;clearTimeout(settingsTimer);settingsTimer=setTimeout(()=>{const {doc,setDoc}=fb;setDoc(doc(fb.db,"users",uid,"meta","settings"),{customItems:CUST,customDocs:S.custom}).catch(()=>{})},400)}
+function saveSettings(){if(!fb||!uid)return;clearTimeout(settingsTimer);settingsTimer=setTimeout(()=>{const {doc,setDoc}=fb;setDoc(doc(fb.db,"users",uid,"meta","settings"),{customItems:CUST,customDocs:S.custom,today:S.today,theme:S.theme}).catch(()=>{})},400)}
 let lastAdd=null,toastT=0;
 function add(itemId,btn){
-  if(!S.doc){toast("請先選醫師");document.querySelector("#docsOn button")?.focus();return}
+  if(!S.doc||!todayDocs().includes(S.doc)){toast("請先設定並選擇今天的醫師");openPicker();return}
   const now=new Date();
-  const e={id:now.getTime().toString(36)+Math.random().toString(36).slice(2,5),t:pad(now.getHours())+":"+pad(now.getMinutes()),item:itemId,doc:S.doc,campus:campusOf(S.doc)};
+  const e={id:now.getTime().toString(36)+Math.random().toString(36).slice(2,5),t:pad(now.getHours())+":"+pad(now.getMinutes()),item:itemId,doc:S.doc,campus:""};
   writeEntry(S.date,e);
   lastAdd={id:S.date,eid:e.id};
   btn.classList.remove("flash");void btn.offsetWidth;btn.classList.add("flash");
@@ -275,34 +296,45 @@ function dayLine(date,entries){
 function pts(entries){const r={3:0,4:0,6:0,x:0};entries.forEach(e=>{const it=ITEM[e.item];if(it)r[it.k||"x"]+=0.5});return r}
 const f1=n=>(Math.round(n*10)/10).toString();
 
-/* 班表：存在資料庫 duty/{月份}_{院區}，只有登入者讀得到 */
-const DUTYM={};let dutyUnsub={};
-function loadDuty(month){
-  if(!fb||!uid||dutyUnsub[month])return;
-  const {collection,query,where,onSnapshot}=fb;
-  dutyUnsub[month]=onSnapshot(query(collection(fb.db,"duty"),where("month","==",month)),snap=>{
-    const m={};snap.docs.forEach(d=>{const v=d.data();try{const rows=JSON.parse(v.rows||"[]");const c=m[v.campus]=m[v.campus]||{};rows.forEach(([day,n,code])=>{(c[n]=c[n]||{})[day]=code})}catch(e){}});
-    DUTYM[month]=m;render();
-  },()=>{});
-}
-function dutyOf(dateStr){return DUTYM[dateStr.slice(0,7)]||null}
-function onDuty(dateStr){
-  const D=dutyOf(dateStr);if(!D||!Object.keys(D).length)return null;
-  const d=String(+dateStr.slice(8));const out=new Map();
-  for(const c in D){if(S.campus!=="全部"&&c!==S.campus)continue;for(const n in D[c]){const v=D[c][n][d];if(v)out.set(n,(out.has(n)?out.get(n)+" ":"")+(c==="大甲"?"甲":"向")+v)}}
-  return [...out];
-}
-function campusOf(n){if(S.campus!=="全部")return S.campus;const D=dutyOf(S.date);if(D){const d=String(+S.date.slice(8));const cs=Object.keys(D).filter(c=>D[c][n]?.[d]);if(cs.length===1)return cs[0]}return ""}
-function allDocs(){const s=new Set();for(const mo in DUTYM)for(const c in DUTYM[mo])for(const n in DUTYM[mo][c])s.add(n);S.custom.forEach(n=>s.add(n));return [...s]}
-function docBtn(n,code){return `<button data-doc="${esc(n)}" aria-pressed="${S.doc===n}">${esc(n)}${code?`<i>${esc(code)}</i>`:""}</button>`}
+/* 今天的醫師：從自己的名單挑，最多 5 位，跟著日期走 */
+function todayDocs(){return S.today&&S.today.date===S.date?S.today.docs:[]}
+function docBtn(n){return `<button data-doc="${esc(n)}" aria-pressed="${S.doc===n}">${esc(n)}</button>`}
 function renderDocs(){
-  const on=onDuty(S.date);let names=[];
-  if(on){names=on.map(x=>x[0]);$("docsOn").innerHTML=on.map(([n,c])=>docBtn(n,c)).join("")||'<span class="empty">班表上這天沒有醫師</span>';$("docHint").textContent="依 "+(+S.date.slice(5,7))+" 月班表"+(S.campus==="全部"?"，兩院區":"，"+S.campus)}
-  else{$("docsOn").innerHTML="";$("docHint").textContent="這個月還沒有班表"}
-  const used=[...new Set(((days.get(S.date)||{}).entries||[]).map(e=>e.doc))];
-  [...used,S.doc].forEach(n=>{if(n&&!names.includes(n)){names.push(n);$("docsOn").insertAdjacentHTML("beforeend",docBtn(n,""))}});
-  if(!$("docsOn").innerHTML)$("docsOn").innerHTML='<span class="empty">請從下方「其他醫師」選</span>';
-  $("docsOff").innerHTML=allDocs().filter(n=>!names.includes(n)).map(n=>docBtn(n,"")).join("");
+  const t=todayDocs();
+  if(S.doc&&!t.includes(S.doc))S.doc=t[0]||"";
+  if(!S.doc&&t.length)S.doc=t[0];
+  $("docsOn").innerHTML=t.length?t.map(docBtn).join(""):'<span class="empty">還沒設定今天的醫師</span>';
+  $("docHint").textContent=t.length?"點一下切換":"";
+  $("pickDocs").textContent=t.length?"修改今天的醫師":"＋ 設定今天的醫師";
+  if(!$("picker").hidden)renderPicker();
+}
+let pickSel=[];
+function openPicker(){pickSel=[...todayDocs()];$("picker").hidden=false;renderPicker();$("picker").scrollIntoView({block:"nearest"})}
+function renderPicker(){
+  $("pickList").innerHTML=S.custom.length?S.custom.map(n=>`<button data-pick="${esc(n)}" aria-pressed="${pickSel.includes(n)}">${esc(n)}</button>`).join(""):'<span class="empty">名單是空的，先在下面輸入醫師姓名加入</span>';
+  $("pickDone").textContent=pickSel.length?"完成（已選 "+pickSel.length+" 位）":"完成";
+}
+function addToList(v){v=String(v||"").trim();if(!v)return false;if(!S.custom.includes(v)){S.custom.push(v);ls.set("custom",S.custom);saveSettings()}return true}
+function setToday(list){S.today={date:S.date,docs:list.slice(0,5)};ls.set("today",S.today);if(!S.today.docs.includes(S.doc))S.doc=S.today.docs[0]||"";ls.set("doc",S.doc);saveSettings()}
+/* 面板顏色 */
+const THEMES=[["紫","#6d3ae6"],["藍","#2563eb"],["青","#0e9aa7"],["綠","#16a34a"],["粉","#e0457b"],["橘","#ea7a1a"],["紅","#dc2626"],["灰黑","#374151"]];
+function hx(h){h=h.replace("#","");return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16))}
+function mix(h,w,t){const a=hx(h),b=hx(w);return "#"+a.map((v,i)=>Math.round(v*(1-t)+b[i]*t).toString(16).padStart(2,"0")).join("")}
+function applyTheme(c){
+  if(!/^#[0-9a-f]{6}$/i.test(c||""))c="#6d3ae6";S.theme=c;
+  const dark=matchMedia("(prefers-color-scheme: dark)").matches,R=document.documentElement.style;
+  R.setProperty("--acc",dark?mix(c,"#ffffff",.25):c);R.setProperty("--line",dark?mix(c,"#ffffff",.25):c);
+  R.setProperty("--grad","linear-gradient(100deg,"+mix(c,"#000000",.18)+","+c+" 55%,"+mix(c,"#ff66cc",.35)+")");
+  R.setProperty("--bg",dark?mix(c,"#111111",.88):mix(c,"#ffffff",.93));
+  R.setProperty("--soft",dark?mix(c,"#111111",.75):mix(c,"#ffffff",.88));
+  R.setProperty("--con",dark?mix(c,"#111111",.7):mix(c,"#ffffff",.82));
+  R.setProperty("--card",dark?mix(c,"#111111",.82):"#ffffff");
+  document.querySelector('meta[name=theme-color]')?.setAttribute("content",c);
+  $("colorPick").value=c;
+  [...$("sw").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.c.toLowerCase()===c.toLowerCase()));
+}
+function renderSet(){
+  $("docList").innerHTML=S.custom.length?S.custom.map((n,i)=>`<div><span>${esc(n)}</span><button data-up="${i}" aria-label="上移">↑</button><button data-rm="${esc(n)}">移除</button></div>`).join(""):'<p class="empty">還沒有醫師，在下面輸入姓名加入。</p>';
 }
 function renderRec(){
   $("dayLbl").textContent=md(S.date);
@@ -328,7 +360,7 @@ function renderSum(){
   docRows=Object.entries(bd).sort((a,b)=>b[1].n-a[1].n).map(([doc,x])=>({doc,days:[...x.days].sort((a,b)=>a-b).join("、"),n:x.n}));
   $("byDoc").innerHTML=docRows.map(x=>`<tr><td><b>${esc(x.doc)}</b></td><td>${esc(x.days)}</td><td class="n">${x.n}</td></tr>`).join("")||'<tr><td colspan="3" class="empty">—</td></tr>';
 }
-function render(){days.forEach(d=>(d.entries||[]).forEach(e=>ensureItem(e.item)));S.tab==="rec"?renderRec():renderSum()}
+function render(){days.forEach(d=>(d.entries||[]).forEach(e=>ensureItem(e.item)));S.tab==="rec"?renderRec():S.tab==="sum"?renderSum():renderSet()}
 function monthText(){return monthDays.map(d=>dayLine(d.date,d.entries)).join("\n")}
 function csv(){
   const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
@@ -341,15 +373,27 @@ function csv(){
 
 /* controls */
 $("groups").innerHTML=GROUPS.map(g=>`<div class="grp"><h3>${esc(g.t)}</h3><div class="btns">${g.items.map(([id,l,ab])=>`<button data-item="${id}">${esc(l)}${l!==ab?`<small>${esc(ab)}</small>`:""}<b></b></button>`).join("")}</div></div>`).join("");
-function setCampus(c){S.campus=c;ls.set("campus",c);document.querySelectorAll("#campus button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===c));renderRec()}
-$("campus").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setCampus(b.dataset.c)});
-document.querySelectorAll("#campus button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===S.campus));
 function setDate(d,note){S.date=d;$("dt").value=d;$("dayNote").textContent=note;subscribe(d.slice(0,7));render()}
 setDate(S.date,autoDate()[1]);$("mon").value=S.mon;
 $("dt").addEventListener("change",e=>{if(!e.target.value)return;S.manual=e.target.value!==autoDate()[0];setDate(e.target.value,S.manual?"手動改的日期":autoDate()[1])});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!S.manual){const [d,n]=autoDate();if(d!==S.date)setDate(d,n)}});
-document.addEventListener("click",e=>{const b=e.target.closest("button[data-doc]");if(!b)return;S.doc=b.dataset.doc;ls.set("doc",S.doc);renderRec()});
-$("docAdd").addEventListener("click",()=>{const v=$("docCustom").value.trim();if(!v)return;if(!allDocs().includes(v)){S.custom.push(v);ls.set("custom",S.custom);saveSettings()}S.doc=v;ls.set("doc",v);$("docCustom").value="";renderRec()});
+$("docsOn").addEventListener("click",e=>{const b=e.target.closest("button[data-doc]");if(!b)return;S.doc=b.dataset.doc;ls.set("doc",S.doc);renderRec()});
+$("pickDocs").addEventListener("click",()=>{$("picker").hidden?openPicker():($("picker").hidden=true)});
+$("pickList").addEventListener("click",e=>{const b=e.target.closest("[data-pick]");if(!b)return;const n=b.dataset.pick;if(pickSel.includes(n))pickSel=pickSel.filter(x=>x!==n);else{if(pickSel.length>=5){toast("今天最多選 5 位醫師");return}pickSel.push(n)}renderPicker()});
+$("docNewAdd").addEventListener("click",()=>{const v=$("docNew").value.trim();if(!addToList(v))return;if(!pickSel.includes(v)&&pickSel.length<5)pickSel.push(v);$("docNew").value="";renderPicker()});
+$("docNew").addEventListener("keydown",e=>{if(e.key==="Enter")$("docNewAdd").click()});
+$("pickDone").addEventListener("click",()=>{setToday(pickSel);$("picker").hidden=true;renderRec()});
+$("docAddBtn").addEventListener("click",()=>{const v=$("docAdd2").value.trim();if(addToList(v)){$("docAdd2").value="";renderSet()}});
+$("docAdd2").addEventListener("keydown",e=>{if(e.key==="Enter")$("docAddBtn").click()});
+$("docList").addEventListener("click",e=>{const rm=e.target.closest("[data-rm]"),up=e.target.closest("[data-up]");
+  if(rm){S.custom=S.custom.filter(x=>x!==rm.dataset.rm);ls.set("custom",S.custom);saveSettings();renderSet()}
+  if(up){const i=+up.dataset.up;if(i>0){[S.custom[i-1],S.custom[i]]=[S.custom[i],S.custom[i-1]];ls.set("custom",S.custom);saveSettings();renderSet()}}});
+$("sw").innerHTML=THEMES.map(([n,c])=>`<button data-c="${c}" style="background:${c}" aria-label="${n}" aria-pressed="false"></button>`).join("");
+$("sw").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;applyTheme(b.dataset.c);ls.set("theme",S.theme);saveSettings()});
+$("colorPick").addEventListener("input",e=>{applyTheme(e.target.value);ls.set("theme",S.theme)});
+$("colorPick").addEventListener("change",()=>saveSettings());
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>applyTheme(S.theme));
+applyTheme(S.theme);
 let CUST=ls.get("customItems",[]);
 $("groups").insertAdjacentHTML("beforeend",`<div class="grp"><h3>其他（自由輸入，每筆 0.5 點）</h3><div class="btns" id="custBtns"></div>
 <div class="row" style="margin-top:8px"><input id="custIn" placeholder="輸入技術名稱，例如 CVC" maxlength="20"><button id="custAdd">記錄</button></div>
@@ -368,8 +412,8 @@ $("custDel").addEventListener("click",e=>{const b=e.target.closest("[data-cdel]"
 $("groups").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(b){ensureItem(b.dataset.item);add(b.dataset.item,b)}});
 $("log").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(b)removeEntry(S.date,b.dataset.del)});
 $("undo").addEventListener("click",()=>{if(lastAdd){removeEntry(lastAdd.id,lastAdd.eid);lastAdd=null}$("toast").classList.remove("on")});
-function tab(t){S.tab=t;$("tabRec").setAttribute("aria-selected",t==="rec");$("tabSum").setAttribute("aria-selected",t==="sum");$("vRec").hidden=t!=="rec";$("vSum").hidden=t!=="sum";if(t==="sum")subscribe(S.mon);render()}
-$("tabRec").addEventListener("click",()=>tab("rec"));$("tabSum").addEventListener("click",()=>tab("sum"));
+function tab(t){S.tab=t;["Rec","Sum","Set"].forEach(k=>{$("tab"+k).setAttribute("aria-selected",t===k.toLowerCase());$("v"+k).hidden=t!==k.toLowerCase()});if(t==="sum")subscribe(S.mon);render()}
+$("tabRec").addEventListener("click",()=>tab("rec"));$("tabSum").addEventListener("click",()=>tab("sum"));$("tabSet").addEventListener("click",()=>tab("set"));
 $("mon").addEventListener("change",e=>{if(!e.target.value)return;S.mon=e.target.value;subscribe(S.mon);renderSum()});
 $("copy").addEventListener("click",async()=>{$("actMsg").textContent=await copyText(monthText())?"已複製整月，可直接貼到 PPF 表。":"無法複製，請長按下方明細文字選取。"});
 function saveFile(name,data,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
@@ -377,43 +421,10 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);return tru
 $("csv").addEventListener("click",()=>{saveFile("PPF-"+S.mon+".csv",csv(),"text/csv");$("actMsg").textContent="已下載 CSV。"});
 
 render();
-const OWNER_H="f5cb90b3494d447ba87067726db2621c33599835cef701bb098cd059a6fcaaf1";
-async function isOwner(email){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(email||"").trim().toLowerCase()));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")===OWNER_H}catch(e){return false}}
-async function parseDutyFile(file){
-  if(!window.XLSX){await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
-  const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});const out=[];
-  for(const sn of wb.SheetNames){
-    const mm=sn.trim().match(/^(\d{3})\.(\d{1,2})$/);if(!mm)continue;
-    const month=(1911+ +mm[1])+"-"+String(+mm[2]).padStart(2,"0");
-    const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null});
-    const head=rows.slice(0,4).flat().filter(Boolean).join(" ");
-    const campus=/大甲/.test(head)?"大甲":/向上/.test(head)?"向上":(/大甲/.test(file.name)?"大甲":"向上");
-    const hi=rows.findIndex(r=>String(r[0]||"").trim()==="日期");if(hi<0)continue;
-    const dayCol={};rows[hi].forEach((v,j)=>{const n=Number(v);if(Number.isInteger(n)&&n>=1&&n<=31&&!(n in dayCol))dayCol[n]=j});
-    const data=[];
-    for(let i=hi+2;i<rows.length;i++){
-      const r=rows[i];let n=String(r[0]||"").trim().replace(/黄/g,"黃");
-      if(!n){continue}
-      if(!/^[一-鿿]{2,4}$/.test(n))continue;
-      const code=String(r[1]??"").trim();
-      if(/^[A-Z]\d{3}/.test(code))continue; /* 專科護理師 */
-      for(const day in dayCol){const v=r[dayCol[day]];if(v==null)continue;const t=String(v).trim();if(/[DNAEadne]/.test(t)&&!data.some(x=>x[0]==+day&&x[1]===n))data.push([+day,n,t.split(/\s+/)[0]])}
-    }
-    if(data.length)out.push({month,campus,rows:data});
-  }
-  return out;
-}
-$("dutyFile").addEventListener("change",async e=>{
-  const files=[...e.target.files];if(!files.length||!fb)return;$("dutyMsg").textContent="讀取中…";
-  try{let done=[];for(const f of files){for(const m of await parseDutyFile(f)){const id=m.month+"_"+(m.campus==="大甲"?"dj":"xs");await fb.setDoc(fb.doc(fb.db,"duty",id),{month:m.month,campus:m.campus,rows:JSON.stringify(m.rows)});done.push(m.campus+" "+m.month.slice(5)+"月")}}
-    $("dutyMsg").textContent=done.length?"已更新："+done.join("、"):"檔案裡找不到「115.月」格式的工作表。"}
-  catch(err){$("dutyMsg").textContent="上傳失敗（"+(err.code||err.message)+"），請確認是用管理者帳號登入。"}
-  e.target.value="";
-});
 window.__app={
-  start(f,u,email){fb=f;uid=u;$("dutyAdmin").hidden=true;isOwner(email).then(ok=>{$("dutyAdmin").hidden=!ok});unsub={};days.clear();$("who").textContent=email||"";$("out").hidden=false;subscribe(S.date.slice(0,7));if(S.tab==="sum")subscribe(S.mon);render()},
-  stop(){Object.values(unsub).concat(Object.values(dutyUnsub)).forEach(f=>{try{f()}catch(e){}});unsub={};dutyUnsub={};for(const k in DUTYM)delete DUTYM[k];days.clear();uid=null;$("who").textContent="";$("out").hidden=true;render()},
-  settings(st){if(!st)return;(st.customItems||[]).forEach(n=>{if(!CUST.includes(n))CUST.push(n)});(st.customDocs||[]).forEach(n=>{if(!S.custom.includes(n))S.custom.push(n)});ls.set("customItems",CUST);ls.set("custom",S.custom);renderCust();render()}
+  start(f,u,email){fb=f;uid=u;unsub={};days.clear();$("who").textContent=email||"";$("out").hidden=false;subscribe(S.date.slice(0,7));if(S.tab==="sum")subscribe(S.mon);render()},
+  stop(){Object.values(unsub).forEach(f=>{try{f()}catch(e){}});unsub={};days.clear();uid=null;$("who").textContent="";$("out").hidden=true;render()},
+  settings(st){if(!st)return;(st.customItems||[]).forEach(n=>{if(!CUST.includes(n))CUST.push(n)});(st.customDocs||[]).forEach(n=>{if(!S.custom.includes(n))S.custom.push(n)});ls.set("customItems",CUST);ls.set("custom",S.custom);if(st.today&&st.today.date&&(!S.today||st.today.date>=S.today.date)){S.today=st.today;ls.set("today",S.today)}if(st.theme){applyTheme(st.theme);ls.set("theme",S.theme)}renderCust();render()}
 };
 }
 </script>
