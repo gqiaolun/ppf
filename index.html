@@ -229,7 +229,7 @@ table{background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 2px
 th{border-bottom:1px solid var(--con)!important;color:var(--mute);background:var(--soft)}
 td,th{padding-left:12px!important;padding-right:12px!important}
 #toast{border-radius:14px;background:#2a2147;color:#fff;box-shadow:0 8px 24px rgba(40,20,100,.3)}
-#toast button{border-radius:10px;background:var(--grad);color:#fff}
+#toast button{border-radius:10px;background:var(--grad);color:#fff} #toast{top:42%;bottom:auto;transform:translate(-50%,-50%);background:var(--grad);font-size:22px;font-weight:700;line-height:1.4;padding:22px 20px;flex-direction:column;gap:14px;text-align:center;width:min(340px,calc(100% - 40px));border-radius:22px;box-shadow:0 14px 44px rgba(0,0,0,.35);pointer-events:none} #toast.on{animation:pop .22s ease-out} @keyframes pop{from{transform:translate(-50%,-50%) scale(.8);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}} #toastT{white-space:pre-line} #toast button{pointer-events:auto;background:#fff;color:var(--acc);font-size:16px;min-height:44px;padding:6px 30px}
 details.more summary{color:var(--acc)}
 </style>
 <script>
@@ -282,7 +282,7 @@ function add(itemId,btn){
   writeEntry(S.date,e);
   lastAdd={id:S.date,eid:e.id};
   btn.classList.remove("flash");void btn.offsetWidth;btn.classList.add("flash");clearTimeout(btn._ft);btn._ft=setTimeout(()=>{btn.classList.remove("flash");btn.blur()},500);
-  toast("已記錄："+S.doc+" "+ITEM[itemId].ab,true);
+  toast("✓ 已記錄\n"+S.doc+"　"+ITEM[itemId].ab,true);try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}
 }
 function removeEntry(id,eid){delEntry(id,eid)}
 function toast(t,undo){$("toastT").textContent=t;$("undo").style.display=undo?"":"none";$("toast").classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>$("toast").classList.remove("on"),3500)}
