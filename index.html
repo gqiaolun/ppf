@@ -94,7 +94,7 @@ details.more{margin-top:8px}details.more summary{cursor:pointer;color:var(--mute
 <div class="docs" id="docsOn"></div>
 <button id="pickDocs" class="pick">設定今天的醫師</button>
 <div id="picker" class="panel" hidden>
-<p class="note" style="margin-top:0">從你的醫師名單勾選今天一起上班的醫師，最多 5 位。換天要重新設定。</p>
+<p class="note" style="margin-top:0">從你的醫師名單勾選今天一起上班的醫師，最多 5 位。每一天分開記住，換日期再回來不用重選。</p>
 <div class="docs" id="pickList"></div>
 <div class="row" style="margin-top:10px"><input id="docNew" placeholder="名單沒有？輸入姓名加入"><button id="docNewAdd">加入</button></div>
 <button id="pickDone" class="go2">完成</button>
@@ -249,7 +249,7 @@ const ls={get(k,d){try{const v=localStorage.getItem("myppf:"+k);return v==null?d
 function autoDate(){const n=new Date();if(n.getHours()<8){n.setDate(n.getDate()-1);return [ymd(n),"清晨 8 點前，算在昨天（大夜班）"]}return [ymd(n),"自動以今天記錄"]}
 
 const S={doc:ls.get("doc",""),date:autoDate()[0],manual:false,tab:"rec",mon:"",custom:ls.get("custom",[])};
-S.mon=S.date.slice(0,7);S.today=ls.get("today",{date:"",docs:[]});S.theme=ls.get("theme","#6d3ae6");
+S.mon=S.date.slice(0,7);S.today=ls.get("today",{date:"",docs:[]});S.dayDocs=ls.get("dayDocs",{});if(S.today.date&&S.today.docs&&S.today.docs.length&&!S.dayDocs[S.today.date])S.dayDocs[S.today.date]=S.today.docs;S.theme=ls.get("theme","#6d3ae6");
 const days=new Map();let db=null,col=null,subs={};
 
 function status(t,warn){const p=$("st");p.textContent=t;p.style.color=warn?"#c0392b":"";p.hidden=!t}
@@ -273,7 +273,7 @@ function writeEntry(date,e){const {doc,setDoc}=fb;days.set(date,{...(days.get(da
 function delEntry(date,eid){const {doc,deleteDoc}=fb;const d=days.get(date);if(d){d.entries=d.entries.filter(x=>x.id!==eid);render()}
   deleteDoc(doc(fb.db,"users",uid,"entries",eid)).catch(err=>status("刪除失敗（"+err.code+"）",true))}
 let settingsTimer=0;
-function saveSettings(){if(!fb||!uid)return;clearTimeout(settingsTimer);settingsTimer=setTimeout(()=>{const {doc,setDoc}=fb;setDoc(doc(fb.db,"users",uid,"meta","settings"),{customItems:CUST,customDocs:S.custom,today:S.today,theme:S.theme}).catch(()=>{})},400)}
+function saveSettings(){if(!fb||!uid)return;clearTimeout(settingsTimer);settingsTimer=setTimeout(()=>{const {doc,setDoc}=fb;setDoc(doc(fb.db,"users",uid,"meta","settings"),{customItems:CUST,customDocs:S.custom,today:S.today,dayDocs:S.dayDocs,theme:S.theme}).catch(()=>{})},400)}
 let lastAdd=null,toastT=0;
 function add(itemId,btn){
   if(!S.doc||!todayDocs().includes(S.doc)){toast("請先設定並選擇今天的醫師");openPicker();return}
@@ -297,7 +297,7 @@ function pts(entries){const r={3:0,4:0,6:0,x:0};entries.forEach(e=>{const it=ITE
 const f1=n=>(Math.round(n*10)/10).toString();
 
 /* 今天的醫師：從自己的名單挑，最多 5 位，跟著日期走 */
-function todayDocs(){return S.today&&S.today.date===S.date?S.today.docs:[]}
+function todayDocs(){const d=S.dayDocs[S.date];if(d&&d.length)return d;const es=(days.get(S.date)||{}).entries||[];return [...new Set(es.map(e=>e.doc))]}
 function docBtn(n){return `<button data-doc="${esc(n)}" aria-pressed="${S.doc===n}">${esc(n)}</button>`}
 function renderDocs(){
   const t=todayDocs();
@@ -315,7 +315,7 @@ function renderPicker(){
   $("pickDone").textContent=pickSel.length?"完成（已選 "+pickSel.length+" 位）":"完成";
 }
 function addToList(v){v=String(v||"").trim();if(!v)return false;if(!S.custom.includes(v)){S.custom.push(v);ls.set("custom",S.custom);saveSettings()}return true}
-function setToday(list){S.today={date:S.date,docs:list.slice(0,5)};ls.set("today",S.today);if(!S.today.docs.includes(S.doc))S.doc=S.today.docs[0]||"";ls.set("doc",S.doc);saveSettings()}
+function setToday(list){S.dayDocs[S.date]=list.slice(0,5);const ks=Object.keys(S.dayDocs).sort();while(ks.length>90)delete S.dayDocs[ks.shift()];S.today={date:S.date,docs:S.dayDocs[S.date]};ls.set("today",S.today);ls.set("dayDocs",S.dayDocs);if(!S.dayDocs[S.date].includes(S.doc))S.doc=S.dayDocs[S.date][0]||"";ls.set("doc",S.doc);saveSettings()}
 /* 面板顏色 */
 const THEMES=[["紫","#6d3ae6"],["藍","#2563eb"],["青","#0e9aa7"],["綠","#16a34a"],["粉","#e0457b"],["橘","#ea7a1a"],["紅","#dc2626"],["灰黑","#374151"]];
 function hx(h){h=h.replace("#","");return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16))}
@@ -424,7 +424,7 @@ render();
 window.__app={
   start(f,u,email){fb=f;uid=u;unsub={};days.clear();$("who").textContent=email||"";$("out").hidden=false;subscribe(S.date.slice(0,7));if(S.tab==="sum")subscribe(S.mon);render()},
   stop(){Object.values(unsub).forEach(f=>{try{f()}catch(e){}});unsub={};days.clear();uid=null;$("who").textContent="";$("out").hidden=true;render()},
-  settings(st){if(!st)return;(st.customItems||[]).forEach(n=>{if(!CUST.includes(n))CUST.push(n)});(st.customDocs||[]).forEach(n=>{if(!S.custom.includes(n))S.custom.push(n)});ls.set("customItems",CUST);ls.set("custom",S.custom);if(st.today&&st.today.date&&(!S.today||st.today.date>=S.today.date)){S.today=st.today;ls.set("today",S.today)}if(st.theme){applyTheme(st.theme);ls.set("theme",S.theme)}renderCust();render()}
+  settings(st){if(!st)return;(st.customItems||[]).forEach(n=>{if(!CUST.includes(n))CUST.push(n)});(st.customDocs||[]).forEach(n=>{if(!S.custom.includes(n))S.custom.push(n)});ls.set("customItems",CUST);ls.set("custom",S.custom);if(st.today&&st.today.date&&(!S.today||st.today.date>=S.today.date)){S.today=st.today;ls.set("today",S.today)}if(st.dayDocs){for(const k in st.dayDocs){if(!S.dayDocs[k])S.dayDocs[k]=st.dayDocs[k]}}if(st.today&&st.today.date&&st.today.docs&&!S.dayDocs[st.today.date])S.dayDocs[st.today.date]=st.today.docs;ls.set("dayDocs",S.dayDocs);if(st.theme){applyTheme(st.theme);ls.set("theme",S.theme)}renderCust();render()}
 };
 }
 </script>
