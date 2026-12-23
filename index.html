@@ -235,7 +235,7 @@ details.more summary{color:var(--acc)}
 <script>
 {
 const GROUPS=[
- {k:3,t:"第 3 項 Procedure 等",items:[["sut","一般縫合","縫"],["cast","石膏","石"],["ng","NG","NG"],["foley","一般導尿/尿管","Foley"],["tap","Tapping","tapping"],["pocus","POCUS","E"],["ct","打 Contrast","顯"],["ohca","OHCA","OHCA"],["trauma","啟動 Trauma","trauma"],["ppci","啟動 PPCI","PCI"],["fecal","糞嵌塞清除","糞"]]},
+ {k:3,t:"第 3 項 Procedure 等",items:[["sut","一般縫合","縫"],["cast","石膏","石"],["ng","NG","NG"],["foley","一般導尿/尿管","尿"],["tap","Tapping","tapping"],["pocus","POCUS","E"],["ct","打 Contrast","顯"],["ohca","OHCA","OHCA"],["trauma","啟動 Trauma","trauma"],["ppci","啟動 PPCI","PCI"],["fecal","糞嵌塞清除","糞"]]},
  {k:4,t:"第 4 項",items:[["order","補 Orders","O"],["pnote","Procedure note","P"],["intub","Intubation","Endo"],["rosc","ROSC","ROSC"]]},
  {k:6,t:"第 6 項",items:[["aad","AAD 轉出","AAD"]]}];
 const ITEM={},ORDER=[];GROUPS.forEach(g=>g.items.forEach(([id,label,ab])=>{ITEM[id]={id,label,ab,k:g.k};ORDER.push(id)}));
