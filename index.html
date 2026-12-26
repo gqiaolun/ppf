@@ -396,7 +396,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>apply
 applyTheme(S.theme);
 let CUST=ls.get("customItems",[]);
 $("groups").insertAdjacentHTML("beforeend",`<div class="grp"><h3>其他（自由輸入，算入第 3 項，每筆 0.5 點）</h3><div class="btns" id="custBtns"></div>
-<div class="row" style="margin-top:8px"><input id="custIn" placeholder="輸入技術名稱，例如 CVC" maxlength="20"><button id="custAdd">記錄</button></div>
+<div class="row" style="margin-top:8px"><input id="custIn" placeholder="輸入技術名稱，例如 CVC" maxlength="20"><button id="custAdd">＋ 新增項目</button></div><p class="note" style="margin:6px 0 0">項目數量不限，新增後點按鈕就記一筆。</p>
 <details class="more" id="custMgr" hidden><summary>管理自訂項目</summary><div class="docs" id="custDel" style="margin-top:6px"></div></details></div>`);
 function renderCust(){
   $("custBtns").innerHTML=CUST.map(n=>`<button data-item="x:${esc(n)}">${esc(n)}<b></b></button>`).join("");
@@ -404,9 +404,9 @@ function renderCust(){
   $("custDel").innerHTML=CUST.map(n=>`<button data-cdel="${esc(n)}">移除「${esc(n)}」</button>`).join("");
 }
 renderCust();
-$("custAdd").addEventListener("click",()=>{const n=$("custIn").value.trim().replace(/[*,]/g,"");if(!n)return;if(!S.doc){toast("請先選醫師");return}
+$("custAdd").addEventListener("click",()=>{const n=$("custIn").value.trim().replace(/[*,]/g,"");if(!n)return;
   if(!CUST.includes(n)){CUST.push(n);ls.set("customItems",CUST);renderCust();saveSettings()}
-  const id="x:"+n;ensureItem(id);$("custIn").value="";add(id,document.querySelector(`#custBtns button[data-item="${CSS.escape(id)}"]`)||$("custAdd"))});
+  const id="x:"+n;ensureItem(id);$("custIn").value="";renderRec();toast("已新增「"+n+"」\n點按鈕即可記錄")});
 $("custIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("custAdd").click()});
 $("custDel").addEventListener("click",e=>{const b=e.target.closest("[data-cdel]");if(!b)return;CUST=CUST.filter(x=>x!==b.dataset.cdel);ls.set("customItems",CUST);renderCust();saveSettings();renderRec()});
 $("groups").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(b){ensureItem(b.dataset.item);add(b.dataset.item,b)}});
