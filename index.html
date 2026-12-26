@@ -381,10 +381,10 @@ $("docsOn").addEventListener("click",e=>{const b=e.target.closest("button[data-d
 $("pickDocs").addEventListener("click",()=>{$("picker").hidden?openPicker():($("picker").hidden=true)});
 $("pickList").addEventListener("click",e=>{const b=e.target.closest("[data-pick]");if(!b)return;const n=b.dataset.pick;if(pickSel.includes(n))pickSel=pickSel.filter(x=>x!==n);else{if(pickSel.length>=5){toast("今天最多選 5 位醫師");return}pickSel.push(n)}renderPicker()});
 $("docNewAdd").addEventListener("click",()=>{const v=$("docNew").value.trim();if(!addToList(v))return;if(!pickSel.includes(v)&&pickSel.length<5)pickSel.push(v);$("docNew").value="";renderPicker()});
-$("docNew").addEventListener("keydown",e=>{if(e.key==="Enter")$("docNewAdd").click()});
+$("docNew").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229)$("docNewAdd").click()});
 $("pickDone").addEventListener("click",()=>{setToday(pickSel);$("picker").hidden=true;renderRec()});
 $("docAddBtn").addEventListener("click",()=>{const v=$("docAdd2").value.trim();if(addToList(v)){$("docAdd2").value="";renderSet()}});
-$("docAdd2").addEventListener("keydown",e=>{if(e.key==="Enter")$("docAddBtn").click()});
+$("docAdd2").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229)$("docAddBtn").click()});
 $("docList").addEventListener("click",e=>{const rm=e.target.closest("[data-rm]"),up=e.target.closest("[data-up]");
   if(rm){S.custom=S.custom.filter(x=>x!==rm.dataset.rm);ls.set("custom",S.custom);saveSettings();renderSet()}
   if(up){const i=+up.dataset.up;if(i>0){[S.custom[i-1],S.custom[i]]=[S.custom[i],S.custom[i-1]];ls.set("custom",S.custom);saveSettings();renderSet()}}});
@@ -407,7 +407,7 @@ renderCust();
 $("custAdd").addEventListener("click",()=>{const n=$("custIn").value.trim().replace(/[*,]/g,"");if(!n)return;
   if(!CUST.includes(n)){CUST.push(n);ls.set("customItems",CUST);renderCust();saveSettings()}
   const id="x:"+n;ensureItem(id);$("custIn").value="";renderRec();toast("已新增「"+n+"」\n點按鈕即可記錄")});
-$("custIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("custAdd").click()});
+$("custIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229)$("custAdd").click()});
 $("custDel").addEventListener("click",e=>{const b=e.target.closest("[data-cdel]");if(!b)return;CUST=CUST.filter(x=>x!==b.dataset.cdel);ls.set("customItems",CUST);renderCust();saveSettings();renderRec()});
 $("groups").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(b){ensureItem(b.dataset.item);add(b.dataset.item,b)}});
 $("log").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(b)removeEntry(S.date,b.dataset.del)});
